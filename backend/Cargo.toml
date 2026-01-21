@@ -1,0 +1,30 @@
+[package]
+name = "quietfocus_backend"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1"
+dotenvy = "0.15"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+tokio = { version = "1", features = ["full"] }
+futures-util = "0.3"
+
+axum = { version = "0.7", features = ["ws", "json"] }
+tower-http = { version = "0.5", features = ["cors", "fs"] }
+
+redis = { version = "0.25", features = ["tokio-comp"] }
+
+jsonwebtoken = "9"
+
+sqlx = { version = "0.8", features = [
+  "runtime-tokio",
+  "postgres",
+  "macros",
+  "time",
+  "tls-rustls"
+] }
+
+time = { version = "0.3", features = ["macros"] }

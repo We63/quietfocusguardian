@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>QuietFocus Guardian</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body>
+  <div class="page">
+    <div class="top">
+      <div class="brand">
+        <div class="logo">QF</div>
+        <div>
+          <div class="title">QuietFocus Guardian</div>
+          <div class="sub">Realtime Sensor → Alerts → Live UI (WebSocket)</div>
+        </div>
+      </div>
+      <div id="liveBadge" class="badge off">OFFLINE</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="cardTitle">Latest Reading</div>
+        <div class="vals">
+          <div class="val"><div class="k">Noise</div><div id="nVal" class="v">—</div></div>
+          <div class="val"><div class="k">Motion</div><div id="mVal" class="v">—</div></div>
+          <div class="val"><div class="k">Temp</div><div id="tVal" class="v">—</div></div>
+          <div class="val"><div class="k">Humidity</div><div id="hVal" class="v">—</div></div>
+          <div class="val"><div class="k">Light</div><div id="lVal" class="v">—</div></div>
+        </div>
+        <div class="meta">
+          <span>Device: <b id="dVal">—</b></span>
+          <span id="lastSeen">Updated: —</span>
+        </div>
+
+        <canvas id="chart"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="cardTitle">Alerts</div>
+        <div id="alerts" class="list"></div>
+      </div>
+    </div>
+
+    <div class="card wide">
+      <div class="row">
+        <div>
+          <div class="cardTitle">Processed Focus Score</div>
+          <div class="score" id="scoreBox">—</div>
+          <div class="muted" id="scoreMeta">No processed score yet</div>
+        </div>
+        <button id="runScore" class="btn">Run Score Now</button>
+      </div>
+    </div>
+
+    <div class="card wide">
+      <div class="cardTitle">Send Test Sensor Data</div>
+      <div class="form">
+        <input id="deviceId" value="SIM-1" />
+        <input id="noise" type="number" value="42" placeholder="noise dB" />
+        <input id="motion" type="number" value="0" placeholder="motion 0/1" />
+        <input id="temp" type="number" value="22.5" placeholder="temp C" />
+        <input id="hum" type="number" value="50" placeholder="humidity %" />
+        <input id="light" type="number" value="200" placeholder="light" />
+        <button id="sendBtn" class="btn">Send</button>
+        <button id="simBtn" class="btn ghost">Auto-Sim ON</button>
+      </div>
+      <div class="muted">API: <span id="apiUrl"></span></div>
+      <pre id="sendMsg" class="pre"></pre>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,258 @@
+/* ---------- Send Test Sensor Data (UI polish) ---------- */
+
+.sim-panel {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(15, 18, 28, 0.55);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+}
+
+.sim-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sim-header h3 {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.3px;
+  opacity: 0.95;
+}
+
+.api-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.04);
+  font-size: 12px;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+.api-badge code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 12px;
+  opacity: 0.95;
+}
+
+.sim-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 1100px) {
+  .sim-grid { grid-template-columns: 1fr 1fr 1fr; }
+}
+
+@media (max-width: 650px) {
+  .sim-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field span {
+  font-size: 11px;
+  opacity: 0.7;
+  user-select: none;
+}
+
+.field input {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(0,0,0,0.25);
+  color: rgba(255,255,255,0.92);
+  outline: none;
+  transition: 0.15s ease;
+}
+
+.field input:focus {
+  border-color: rgba(120,150,255,0.55);
+  box-shadow: 0 0 0 4px rgba(120,150,255,0.14);
+}
+
+.sim-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.92);
+  cursor: pointer;
+  transition: 0.15s ease;
+  font-weight: 600;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  background: rgba(255,255,255,0.09);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn.primary {
+  background: linear-gradient(135deg, rgba(110,140,255,0.35), rgba(110,255,200,0.18));
+  border-color: rgba(140,170,255,0.35);
+}
+
+.btn.ghost[aria-pressed="true"] {
+  border-color: rgba(100,255,180,0.45);
+  box-shadow: 0 0 0 4px rgba(100,255,180,0.12);
+}
+
+.api-response {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(0,0,0,0.22);
+  font-size: 12px;
+  max-height: 120px;
+  overflow: auto;
+  opacity: 0.92;
+}
+/* ---------- Send Test Sensor Data - Polished UI ---------- */
+
+.sim-panel{
+  padding:16px;
+  border-radius:18px;
+  border:1px solid rgba(255,255,255,.08);
+  background:rgba(15,18,28,.55);
+  backdrop-filter:blur(10px);
+  box-shadow:0 10px 30px rgba(0,0,0,.35);
+}
+
+.sim-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-bottom:12px;
+}
+
+.sim-header h3{
+  margin:0;
+  font-size:14px;
+  opacity:.95;
+}
+
+.api-badge{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 10px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.04);
+  font-size:12px;
+  white-space:nowrap;
+}
+
+.sim-grid{
+  display:grid;
+  grid-template-columns:1.2fr 1fr 1fr 1fr 1fr 1fr;
+  gap:10px;
+}
+
+@media(max-width:1100px){
+  .sim-grid{grid-template-columns:1fr 1fr 1fr;}
+}
+@media(max-width:650px){
+  .sim-grid{grid-template-columns:1fr 1fr;}
+}
+
+.field{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+
+.field span{
+  font-size:11px;
+  opacity:.7;
+}
+
+.field input{
+  width:100%;
+  padding:11px 12px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,.10);
+  background:rgba(0,0,0,.25);
+  color:rgba(255,255,255,.92);
+  outline:none;
+  transition:.15s ease;
+}
+
+.field input:focus{
+  border-color:rgba(120,150,255,.55);
+  box-shadow:0 0 0 4px rgba(120,150,255,.14);
+}
+
+.sim-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:10px;
+  margin-top:12px;
+  flex-wrap:wrap;
+}
+
+.btn{
+  padding:10px 14px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.06);
+  color:rgba(255,255,255,.92);
+  cursor:pointer;
+  transition:.15s ease;
+  font-weight:600;
+}
+
+.btn:hover{transform:translateY(-1px); background:rgba(255,255,255,.09);}
+
+.btn.primary{
+  background:linear-gradient(135deg, rgba(110,140,255,.35), rgba(110,255,200,.18));
+  border-color:rgba(140,170,255,.35);
+}
+
+.btn.on{
+  border-color:rgba(100,255,180,.45);
+  box-shadow:0 0 0 4px rgba(100,255,180,.12);
+}
+
+.api-response{
+  margin-top:10px;
+  padding:10px 12px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,.08);
+  background:rgba(0,0,0,.22);
+  font-size:12px;
+  max-height:120px;
+  overflow:auto;
+  opacity:.92;
+}

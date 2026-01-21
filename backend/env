@@ -1,0 +1,4 @@
+PORT=3000
+JWT_SECRET=change_me_super_secret
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/quietfocus
+REDIS_URL=redis://127.0.0.1:6379

@@ -1,0 +1,48 @@
+<div class="sim-panel">
+  <div class="sim-header">
+    <h3>Send Test Sensor Data</h3>
+    <div class="api-badge">
+      <span>API:</span>
+      <code id="apiText">http://127.0.0.1:3000</code>
+    </div>
+  </div>
+
+  <div class="sim-grid">
+    <label class="field">
+      <span>Device</span>
+      <input id="deviceId" placeholder="SIM-1" />
+    </label>
+
+    <label class="field">
+      <span>Noise (dB)</span>
+      <input id="noise" type="number" step="0.1" placeholder="42" />
+    </label>
+
+    <label class="field">
+      <span>Motion (0/1)</span>
+      <input id="motion" type="number" step="1" placeholder="0" />
+    </label>
+
+    <label class="field">
+      <span>Temp (°C)</span>
+      <input id="temp" type="number" step="0.1" placeholder="22.5" />
+    </label>
+
+    <label class="field">
+      <span>Humidity (%)</span>
+      <input id="humidity" type="number" step="0.1" placeholder="50" />
+    </label>
+
+    <label class="field">
+      <span>Light</span>
+      <input id="light" type="number" step="1" placeholder="200" />
+    </label>
+  </div>
+
+  <div class="sim-actions">
+    <button id="sendBtn" class="btn primary">Send</button>
+    <button id="autoBtn" class="btn ghost" aria-pressed="false">Auto-Sim: OFF</button>
+  </div>
+
+  <pre id="apiResp" class="api-response" hidden></pre>
+</div>
