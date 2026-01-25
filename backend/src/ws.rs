@@ -1,53 +1,79 @@
 use axum::extract::ws::{Message, WebSocket};
-use futures_util::{SinkExt, StreamExt};
-use redis::AsyncCommands;
-use serde_json::json;
-use tokio::time::{self, Duration};
+use sqlx::PgPool;
+use tokio::time::{interval, Duration};
 
-pub async fn ws_stream(socket: WebSocket, redis_url: String) {
-    let client = match redis::Client::open(redis_url) {
-        Ok(c) => c,
-        Err(_) => return,
-    };
+use crate::models::{AlertRow, ReadingRow};
 
-    let conn = match client.get_multiplexed_async_connection().await {
-        Ok(c) => c,
-        Err(_) => return,
-    };
-
-    live_ws_loop(socket, conn).await;
-}
-
-async fn live_ws_loop(socket: WebSocket, mut conn: redis::aio::MultiplexedConnection) {
-    let (mut sender, mut receiver) = socket.split();
-    let mut tick = time::interval(Duration::from_millis(1000));
+pub async fn ws_stream(mut socket: WebSocket, pool: PgPool) {
+    let mut tick = interval(Duration::from_millis(1000));
 
     loop {
         tokio::select! {
+            // لو العميل قفل الاتصال
+            maybe_msg = socket.recv() => {
+                if maybe_msg.is_none() { break; }
+            }
+
+            // كل ثانية ابعت snapshot
             _ = tick.tick() => {
-                // last N items (chronological)
-                let readings: Vec<String> = conn.lrange("qf:readings", -60, -1).await.unwrap_or_default();
-                let alerts: Vec<String> = conn.lrange("qf:alerts", -50, -1).await.unwrap_or_default();
+                let readings: Vec<ReadingRow> = sqlx::query_as::<_, ReadingRow>(
+                    r#"
+                    SELECT id, device_id, temperature, humidity, noise_db, light, motion, created_at
+                    FROM readings
+                    ORDER BY id DESC
+                    LIMIT 60
+                    "#
+                )
+                .fetch_all(&pool)
+                .await
+                .unwrap_or_default();
 
-                let payload = json!({
-                    "type": "live",
-                    "readings": readings,
-                    "alerts": alerts
-                }).to_string();
+                let alerts: Vec<AlertRow> = sqlx::query_as::<_, AlertRow>(
+                    r#"
+                    SELECT id, device_id, created_at, level, reason, reading_id
+                    FROM alerts
+                    ORDER BY id DESC
+                    LIMIT 50
+                    "#
+                )
+                .fetch_all(&pool)
+                .await
+                .unwrap_or_default();
 
-                if sender.send(Message::Text(payload)).await.is_err() {
+                // UI بتعمل JSON.parse للـ strings، فنبعت strings
+                let readings_json: WebSocketPayload = WebSocketPayload::from_readings_alerts(readings, alerts);
+
+                let msg = serde_json::to_string(&readings_json).unwrap_or_else(|_| r#"{"type":"live","readings":[],"alerts":[]}"#.to_string());
+
+                if socket.send(Message::Text(msg)).await.is_err() {
                     break;
                 }
             }
-
-            msg = receiver.next() => {
-                match msg {
-                    Some(Ok(Message::Close(_))) => break,
-                    Some(Ok(_)) => {}
-                    Some(Err(_)) => break,
-                    None => break,
-                }
-            }
         }
+    }
+}
+
+#[derive(serde::Serialize)]
+struct WebSocketPayload {
+    r#type: &'static str,
+    readings: Vec<String>,
+    alerts: Vec<String>,
+}
+
+impl WebSocketPayload {
+    fn from_readings_alerts(readings: Vec<ReadingRow>, alerts: Vec<AlertRow>) -> Self {
+        let readings = readings
+            .into_iter()
+            .rev() // عشان يبقى من الأقدم للأحدث للرسم
+            .map(|r| serde_json::to_string(&r).unwrap())
+            .collect::<Vec<_>>();
+
+        let alerts = alerts
+            .into_iter()
+            .rev()
+            .map(|a| serde_json::to_string(&a).unwrap())
+            .collect::<Vec<_>>();
+
+        Self { r#type: "live", readings, alerts }
     }
 }

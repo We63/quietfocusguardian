@@ -1,6 +1,4 @@
-// Auto-detect API base:
-// - If frontend is served by Vite/LiveServer (5173), talk to backend on 3000
-// - If frontend is served by backend, use same origin
+// Auto-detect API base
 const DEFAULT_BACKEND = "http://127.0.0.1:3000";
 const API =
   (location.port === "5173" || location.port === "5500" || location.port === "5501")
@@ -39,52 +37,6 @@ const ctx = canvas.getContext("2d");
 
 let jwtToken = null;
 let simTimer = null;
-
-// ---------- Auto-Sim UI + Timer ----------
-function setSimUI(on) {
-  if (!simBtn) return;
-
-  simBtn.classList.toggle("on", on);
-  simBtn.classList.toggle("off", !on);
-
-  simBtn.setAttribute("aria-pressed", String(on));
-  simBtn.textContent = on ? "Auto-Sim ON" : "Auto-Sim OFF";
-}
-
-// أول ما الصفحة تفتح
-setSimUI(false);
-
-// NOTE: لو عندك بالفعل function اسمها sendTest() أو sendSensor() استخدمها هنا.
-// لو مفيش، هنضغط زر Send تلقائيًا.
-function fireSend() {
-  // لو عندك function جاهزة للإرسال في مشروعك ضع اسمها هنا بدل click
-  // مثال: sendTest();
-  if (sendBtn) sendBtn.click();
-}
-
-if (simBtn) {
-  simBtn.addEventListener("click", () => {
-    const isOn = !simBtn.classList.contains("on");
-
-    if (isOn) {
-      setSimUI(true);
-      // كل 2 ثانية يبعت (غيرها لو تحب: 1000 = كل ثانية)
-      simTimer = setInterval(fireSend, 2000);
-    } else {
-      setSimUI(false);
-      clearInterval(simTimer);
-      simTimer = null;
-    }
-  });
-}
-
-// Helper: عرض الرد بشكل لطيف (لو تحب تستخدمها في كود الإرسال عندك)
-function showSendMsg(data) {
-  if (!sendMsg) return;
-  sendMsg.hidden = false;
-  sendMsg.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
-}
-
 
 function fmt(x, unit = "") {
   if (x === null || x === undefined) return "—";
@@ -137,19 +89,6 @@ function drawChart(readings) {
     return 10 + p * (w - 20);
   }
 
-  function line(arr, stroke) {
-    ctx.beginPath();
-    for (let i = 0; i < arr.length; i++) {
-      const px = x(i),
-        py = y(arr[i]);
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-
   // Grid
   ctx.strokeStyle = "rgba(255,255,255,.08)";
   for (let i = 0; i < 6; i++) {
@@ -160,9 +99,21 @@ function drawChart(readings) {
     ctx.stroke();
   }
 
-  line(t, "rgba(96,165,250,.95)"); // temp
-  line(hum, "rgba(34,197,94,.85)"); // humidity
-  line(noise, "rgba(251,146,60,.85)"); // noise
+  function line(arr, stroke) {
+    ctx.beginPath();
+    for (let i = 0; i < arr.length; i++) {
+      const px = x(i), py = y(arr[i]);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  line(t, "rgba(96,165,250,.95)");
+  line(hum, "rgba(34,197,94,.85)");
+  line(noise, "rgba(251,146,60,.85)");
 }
 
 function renderAlerts(alerts) {
@@ -207,7 +158,7 @@ async function sendReading(payload) {
 async function loadScore() {
   const r = await fetch(`${API}/api/scores/latest`);
   const j = await r.json();
-  if (!j || j === null) {
+  if (!j) {
     scoreBox.textContent = "—";
     scoreMeta.textContent = "No processed score yet";
     return;
@@ -239,49 +190,54 @@ sendBtn.addEventListener("click", async () => {
   };
   try {
     const j = await sendReading(payload);
-    sendMsg.textContent = JSON.stringify(j);
+    sendMsg.textContent = JSON.stringify(j, null, 2);
   } catch (e) {
     sendMsg.textContent = `Error: ${e}`;
   }
 });
 
+// ✅ Auto-sim (one clean toggle)
+function setSimUI(on) {
+  simBtn.classList.toggle("on", on);
+  simBtn.classList.toggle("off", !on);
+  simBtn.textContent = on ? "Auto-Sim ON" : "Auto-Sim OFF";
+}
+
+setSimUI(false);
+
 simBtn.addEventListener("click", () => {
-  if (simTimer) {
+  const turningOn = !simTimer;
+
+  if (turningOn) {
+    setSimUI(true);
+    simTimer = setInterval(async () => {
+      const baseT = 24 + (Math.random() - 0.5);
+      const baseH = 50 + (Math.random() - 0.5) * 4;
+      let baseN = 30 + Math.random() * 15;
+      const baseL = 200 + (Math.random() - 0.5) * 80;
+      const motion = Math.random() > 0.9 ? 1 : 0;
+
+      if (Math.random() > 0.97) baseN = 80;
+
+      const payload = {
+        device_id: deviceIdInput.value.trim() || "SIM-1",
+        temperature: Number(baseT.toFixed(1)),
+        humidity: Number(baseH.toFixed(1)),
+        noise_db: Number(baseN.toFixed(1)),
+        light: Number(baseL.toFixed(0)),
+        motion,
+      };
+
+      try { await sendReading(payload); } catch {}
+    }, 2000);
+  } else {
+    setSimUI(false);
     clearInterval(simTimer);
     simTimer = null;
-    simBtn.textContent = "Auto-Sim ON";
-    simBtn.classList.add("ghost");
-    return;
   }
-  simBtn.textContent = "Auto-Sim OFF";
-  simBtn.classList.remove("ghost");
-
-  simTimer = setInterval(async () => {
-    const baseT = 24 + (Math.random() - 0.5);
-    const baseH = 50 + (Math.random() - 0.5) * 4;
-    let baseN = 30 + Math.random() * 15;
-    const baseL = 200 + (Math.random() - 0.5) * 80;
-    const motion = Math.random() > 0.9 ? 1 : 0;
-
-    if (Math.random() > 0.97) baseN = 80; // anomaly
-
-    const payload = {
-      device_id: deviceIdInput.value.trim() || "SIM-1",
-      temperature: Number(baseT.toFixed(1)),
-      humidity: Number(baseH.toFixed(1)),
-      noise_db: Number(baseN.toFixed(1)),
-      light: Number(baseL.toFixed(0)),
-      motion,
-    };
-
-    try {
-      await sendReading(payload);
-    } catch {}
-  }, 2000);
 });
 
 function toWsUrl(apiBase) {
-  // apiBase example: http://127.0.0.1:3000
   const u = new URL(apiBase);
   const proto = u.protocol === "https:" ? "wss:" : "ws:";
   return `${proto}//${u.host}/ws`;
@@ -318,7 +274,5 @@ function connectWS() {
   setLive(false);
   await loadScore();
   connectWS();
-  setInterval(loadScore, 15000); // refresh processed score
+  setInterval(loadScore, 15000);
 })();
-
-

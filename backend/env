@@ -1,4 +1,8 @@
 PORT=3000
-JWT_SECRET=change_me_super_secret
-DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/quietfocus
+JWT_SECRET=change_me
+
+# لازم يبدأ بـ postgresql://
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/quietfocus?sslmode=disable
+
+# لازم يبدأ بـ redis://
 REDIS_URL=redis://127.0.0.1:6379

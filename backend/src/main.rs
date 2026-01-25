@@ -5,7 +5,6 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use redis::AsyncCommands;
 use sqlx::{postgres::PgPoolOptions, PgPool};
 use std::{net::SocketAddr, sync::Arc};
 use tower_http::{
@@ -24,13 +23,11 @@ use auth::{require_jwt, sign_token};
 use db::init_db;
 use models::*;
 use validate::validate;
-use anomaly::HistRow;
-
+use crate::anomaly::{compute_anomaly_alert, HistRow};
 
 #[derive(Clone)]
 struct AppState {
     pool: PgPool,
-    redis_url: String,
     jwt_secret: String,
 }
 
@@ -43,10 +40,11 @@ async fn main() -> anyhow::Result<()> {
         .parse()
         .unwrap();
 
-    // Inside docker-compose use db / redis service names
-    let database_url = std::env::var("DATABASE_URL")
-        .unwrap_or_else(|_| "postgresql://postgres:postgres@db:5432/quietfocus".into());
-    let redis_url = std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://redis:6379".into());
+    // ✅ Postgres local in Codespaces
+    let database_url = std::env::var("DATABASE_URL").unwrap_or_else(|_| {
+        "postgresql://postgres:postgres@127.0.0.1:5432/quietfocus?sslmode=disable".into()
+    });
+
     let jwt_secret = std::env::var("JWT_SECRET").unwrap_or_else(|_| "change_me".into());
 
     let pool = PgPoolOptions::new()
@@ -56,11 +54,7 @@ async fn main() -> anyhow::Result<()> {
 
     init_db(&pool).await?;
 
-    let st = Arc::new(AppState {
-        pool,
-        redis_url,
-        jwt_secret,
-    });
+    let st = Arc::new(AppState { pool, jwt_secret });
 
     let cors = CorsLayer::new()
         .allow_origin(Any)
@@ -81,7 +75,6 @@ async fn main() -> anyhow::Result<()> {
         .with_state(st)
         .layer(cors);
 
-    // Serve static UI from backend/public as fallback (does not shadow /ws or /api)
     let app = api.fallback_service(
         ServeDir::new("public").append_index_html_on_directories(true),
     );
@@ -126,7 +119,7 @@ fn compute_alert(r: &Ingest) -> Option<(String, String)> {
     None
 }
 
-// Ingest sensor data (JWT protected), write DB, cache Redis, push alerts
+// Ingest sensor data (JWT protected), write DB, create alerts
 async fn ingest(
     State(st): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -201,18 +194,8 @@ async fn ingest(
         }
     };
 
-    // 3) Cache readings in Redis (for fast live UI)
-    if let Ok(client) = redis::Client::open(st.redis_url.clone()) {
-        if let Ok(mut conn) = client.get_multiplexed_async_connection().await {
-            let payload = serde_json::to_string(&row).unwrap();
-            let _: redis::RedisResult<i64> = conn.lpush("qf:readings", payload).await;
-            let _: redis::RedisResult<()> = conn.ltrim("qf:readings", 0, 99).await;
-            let _: redis::RedisResult<()> = conn.expire("qf:readings", 7200).await;
-        }
-    }
-
-    // 4) Alerts: rule-based first, then anomaly-based
-    let mut alert_to_create = compute_alert(&body);
+    // 3) Alerts: rule-based first, then anomaly-based
+    let mut alert_to_create: Option<(String, String)> = compute_alert(&body);
     if alert_to_create.is_none() {
         alert_to_create = compute_anomaly_alert(&body, &history);
     }
@@ -233,16 +216,6 @@ async fn ingest(
         .await
         .unwrap();
 
-        // Cache alerts in Redis
-        if let Ok(client) = redis::Client::open(st.redis_url.clone()) {
-            if let Ok(mut conn) = client.get_multiplexed_async_connection().await {
-                let payload = serde_json::to_string(&alert).unwrap();
-                let _: redis::RedisResult<i64> = conn.lpush("qf:alerts", payload).await;
-                let _: redis::RedisResult<()> = conn.ltrim("qf:alerts", 0, 49).await;
-                let _: redis::RedisResult<()> = conn.expire("qf:alerts", 7200).await;
-            }
-        }
-
         return Json(serde_json::json!({"ok":true,"id":row.id,"alert":alert})).into_response();
     }
 
@@ -250,16 +223,6 @@ async fn ingest(
 }
 
 async fn get_readings(State(st): State<Arc<AppState>>) -> impl IntoResponse {
-    // try redis first
-    if let Ok(client) = redis::Client::open(st.redis_url.clone()) {
-        if let Ok(mut conn) = client.get_multiplexed_async_connection().await {
-            let list: Vec<String> = conn.lrange("qf:readings", 0, 99).await.unwrap_or_default();
-            if !list.is_empty() {
-                return Json(serde_json::json!(list));
-            }
-        }
-    }
-
     let rows: Vec<ReadingRow> = sqlx::query_as::<_, ReadingRow>(
         r#"
         SELECT id, device_id, temperature, humidity, noise_db, light, motion, created_at
@@ -274,15 +237,6 @@ async fn get_readings(State(st): State<Arc<AppState>>) -> impl IntoResponse {
 }
 
 async fn get_latest(State(st): State<Arc<AppState>>) -> impl IntoResponse {
-    if let Ok(client) = redis::Client::open(st.redis_url.clone()) {
-        if let Ok(mut conn) = client.get_multiplexed_async_connection().await {
-            let list: Vec<String> = conn.lrange("qf:readings", 0, 0).await.unwrap_or_default();
-            if let Some(x) = list.first() {
-                return Json(serde_json::json!(x));
-            }
-        }
-    }
-
     let row: Option<ReadingRow> = sqlx::query_as::<_, ReadingRow>(
         r#"
         SELECT id, device_id, temperature, humidity, noise_db, light, motion, created_at
@@ -298,13 +252,6 @@ async fn get_latest(State(st): State<Arc<AppState>>) -> impl IntoResponse {
 }
 
 async fn get_alerts(State(st): State<Arc<AppState>>) -> impl IntoResponse {
-    if let Ok(client) = redis::Client::open(st.redis_url.clone()) {
-        if let Ok(mut conn) = client.get_multiplexed_async_connection().await {
-            let list: Vec<String> = conn.lrange("qf:alerts", 0, 49).await.unwrap_or_default();
-            return Json(serde_json::json!(list));
-        }
-    }
-
     let rows: Vec<AlertRow> = sqlx::query_as::<_, AlertRow>(
         r#"
         SELECT id, device_id, created_at, level, reason, reading_id
@@ -353,7 +300,6 @@ async fn get_latest_score(State(st): State<Arc<AppState>>) -> impl IntoResponse 
     Json(serde_json::json!(row))
 }
 
-// Run processed score now (demo button)
 async fn run_score_now(State(st): State<Arc<AppState>>) -> impl IntoResponse {
     let rows: Vec<(Option<f32>, Option<i32>)> = sqlx::query_as(
         r#"
@@ -414,8 +360,8 @@ async fn ws_handler(
     State(st): State<Arc<AppState>>,
     ws_up: WebSocketUpgrade,
 ) -> impl IntoResponse {
-    let redis_url = st.redis_url.clone();
+    let pool = st.pool.clone();
     ws_up.on_upgrade(move |socket| async move {
-        ws::ws_stream(socket, redis_url).await
+        ws::ws_stream(socket, pool).await
     })
 }

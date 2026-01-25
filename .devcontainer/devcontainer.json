@@ -1,17 +1,11 @@
 {
-  "name": "QuietFocus Guardian",
+  "name": "quietfocusguardian",
   "dockerComposeFile": ["../docker-compose.yml"],
-  "service": "backend",
-  "workspaceFolder": "/workspaces/quietfocus-guardian",
-  "runServices": ["db", "redis", "backend", "ml", "frontend"],
+  "service": "dev",
+  "workspaceFolder": "/workspaces/quietfocusguardian",
+  "runServices": ["db", "redis", "dev"],
   "forwardPorts": [3000, 5173, 5432, 6379],
-  "postStartCommand": "docker compose up -d",
-  "customizations": {
-    "vscode": {
-      "extensions": [
-        "rust-lang.rust-analyzer",
-        "ms-azuretools.vscode-docker"
-      ]
-    }
-  }
+  "shutdownAction": "stopCompose",
+  "remoteUser": "vscode"
 }
+

@@ -1,4 +1,22 @@
 services:
+  dev:
+    image: mcr.microsoft.com/devcontainers/rust:1-1-bookworm
+    volumes:
+      - .:/workspaces/quietfocusguardian:cached
+    working_dir: /workspaces/quietfocusguardian
+    command: sleep infinity
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/quietfocus
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: change_me
+    depends_on:
+      - db
+      - redis
+    ports:
+      - "3000:3000"
+      - "5173:5173"
+
   db:
     image: postgres:16
     environment:
@@ -9,61 +27,11 @@ services:
       - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d quietfocus"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
 
   redis:
     image: redis:7
     ports:
       - "6379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    environment:
-      PORT: "3000"
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/quietfocus
-      REDIS_URL: redis://redis:6379
-      JWT_SECRET: change_me
-    ports:
-      - "3000:3000"
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  ml:
-    build:
-      context: ./ml
-      dockerfile: Dockerfile
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/quietfocus
-      REDIS_URL: redis://redis:6379
-      API: http://backend:3000
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    ports:
-      - "5173:5173"
-    depends_on:
-      - backend
 
 volumes:
   db_data:
