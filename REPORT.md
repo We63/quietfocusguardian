@@ -95,27 +95,43 @@ The UI connects to `/ws` and updates instantly:
 
 This demonstrates a direct effect on the frontend from **real-time** data.
 
+## API & WebSocket Interface
+### REST API (Backend)
+- `GET /health` → service status  
+- `POST /api/auth/token` → returns JWT for a device_id  
+- `POST /api/sensor-data` → ingest a reading (JWT protected)  
+- `GET /api/readings` → last readings  
+- `GET /api/readings/latest` → latest reading  
+- `GET /api/alerts` → last alerts  
+- `POST /api/scores` → store score manually (optional)  
+- `GET /api/scores/latest` → latest focus score  
+- `POST /api/scores/run-now` → compute score from last 24h  
+
+### WebSocket (Live)
+- `GET /ws`  
+Backend pushes a `live` message containing recent readings and alerts (used by the dashboard).
+
 ## Project Structure
 ### Root
-- .devcontainer/devcontainer.json: Codespaces setup (ports/services)
-- docker-compose.yml: local stack (optional)
-- README.md: overview + run instructions
-- REPORT.md: this report
+- `.devcontainer/devcontainer.json`: Codespaces setup (ports/services)
+- `docker-compose.yml`: local stack (optional)
+- `README.md`: overview + run instructions
+- `REPORT.md`: this report
 
 ### backend/
-- Cargo.toml: dependencies
-- src/main.rs: routes + ingest + scoring + ws handler
-- src/ws.rs: live streaming logic
-- src/models.rs: structs + DB rows
-- src/auth.rs: JWT
-- src/validate.rs: validation
-- src/db.rs: DB initialization
-- src/anomaly.rs: anomaly detection
+- `Cargo.toml`: dependencies
+- `src/main.rs`: routes + ingest + scoring + ws handler
+- `src/ws.rs`: live streaming logic
+- `src/models.rs`: structs + DB rows
+- `src/auth.rs`: JWT
+- `src/validate.rs`: validation
+- `src/db.rs`: DB initialization
+- `src/anomaly.rs`: anomaly detection
 
 ### frontend/
-- index.html: UI
-- js/app.js: WebSocket + API + chart + auto simulation
-- css/*: styling
+- `index.html`: UI
+- `js/app.js`: WebSocket + API + chart + auto simulation
+- `css/*`: styling
 
 ## How to Run (Demo)
 ### GitHub Codespaces
